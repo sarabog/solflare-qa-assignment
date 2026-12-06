@@ -1,0 +1,264 @@
+{
+  "info": {
+    "name": "Solflare Portfolio API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run all three requests or send each independently. Balances fetches both Tokens totals in parallel. The Postman Console logs the absolute cross-endpoint USD difference."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{installationId}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('installationId')) {",
+          "  pm.collectionVariables.set('installationId', pm.variables.replaceIn('{{$guid}}'));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://wallet-api.solflare.com",
+      "type": "string"
+    },
+    {
+      "key": "network",
+      "value": "mainnet",
+      "type": "string"
+    },
+    {
+      "key": "walletA",
+      "value": "96Y3j66AX16noUAAVriW8bmwTGzV1PVqBKCEArPd5fuU",
+      "type": "string"
+    },
+    {
+      "key": "walletB",
+      "value": "7eXxD3vQww9cgBgD3gb7iqTriAzAmCBXFBMpdDi71P3i",
+      "type": "string"
+    },
+    {
+      "key": "installationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "crossEndpointToleranceUsd",
+      "value": "0.001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Tokens — Wallet 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v3/portfolio/tokens/{{walletA}}?network={{network}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "pm.test('Tokens returns HTTP 200 without portfolio errors', () => {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  pm.expect(response.errors).to.deep.equal([]);",
+              "});",
+              "",
+              "pm.test('Holding quantities, categories and available prices are valid', () => {",
+              "  pm.expect(response.tokens).to.be.an('array');",
+              "  for (const holding of response.tokens) {",
+              "    pm.expect(typeof holding.isStock).to.equal('boolean');",
+              "    pm.expect(Number.isFinite(holding.totalUiAmount) && holding.totalUiAmount >= 0, holding.symbol + ' amount').to.equal(true);",
+              "    const price = holding.price?.usdPrice;",
+              "    if (price == null) continue;",
+              "    pm.expect(Number.isFinite(price) && price >= 0, holding.symbol + ' USD price').to.equal(true);",
+              "  }",
+              "});",
+              "",
+              "function calculatedSubtotal(isStock) {",
+              "  return response.tokens",
+              "    .filter(holding => holding.isStock === isStock && holding.price?.usdPrice != null)",
+              "    .reduce((sum, holding) => sum + holding.totalUiAmount * holding.price.usdPrice, 0);",
+              "}",
+              "",
+              "pm.test('Token subtotal matches priced token holdings', () => {",
+              "  pm.expect(response.tokensValue.total).to.be.closeTo(calculatedSubtotal(false), 1e-8);",
+              "});",
+              "pm.test('Stock subtotal matches priced stock holdings', () => {",
+              "  pm.expect(response.stocksValue.total).to.be.closeTo(calculatedSubtotal(true), 1e-8);",
+              "});",
+              "pm.test('Portfolio total matches all priced holdings', () => {",
+              "  pm.expect(response.value.total).to.be.closeTo(calculatedSubtotal(false) + calculatedSubtotal(true), 1e-8);",
+              "});",
+              "pm.test('Portfolio total equals the reported token and stock subtotals', () => {",
+              "  pm.expect(response.value.total).to.be.closeTo(response.tokensValue.total + response.stocksValue.total, 1e-8);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tokens — Wallet 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v3/portfolio/tokens/{{walletB}}?network={{network}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "pm.test('Tokens returns HTTP 200 without portfolio errors', () => {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  pm.expect(response.errors).to.deep.equal([]);",
+              "});",
+              "",
+              "pm.test('Holding quantities, categories and available prices are valid', () => {",
+              "  pm.expect(response.tokens).to.be.an('array');",
+              "  for (const holding of response.tokens) {",
+              "    pm.expect(typeof holding.isStock).to.equal('boolean');",
+              "    pm.expect(Number.isFinite(holding.totalUiAmount) && holding.totalUiAmount >= 0, holding.symbol + ' amount').to.equal(true);",
+              "    const price = holding.price?.usdPrice;",
+              "    if (price == null) continue;",
+              "    pm.expect(Number.isFinite(price) && price >= 0, holding.symbol + ' USD price').to.equal(true);",
+              "  }",
+              "});",
+              "",
+              "function calculatedSubtotal(isStock) {",
+              "  return response.tokens",
+              "    .filter(holding => holding.isStock === isStock && holding.price?.usdPrice != null)",
+              "    .reduce((sum, holding) => sum + holding.totalUiAmount * holding.price.usdPrice, 0);",
+              "}",
+              "",
+              "pm.test('Token subtotal matches priced token holdings', () => {",
+              "  pm.expect(response.tokensValue.total).to.be.closeTo(calculatedSubtotal(false), 1e-8);",
+              "});",
+              "pm.test('Stock subtotal matches priced stock holdings', () => {",
+              "  pm.expect(response.stocksValue.total).to.be.closeTo(calculatedSubtotal(true), 1e-8);",
+              "});",
+              "pm.test('Portfolio total matches all priced holdings', () => {",
+              "  pm.expect(response.value.total).to.be.closeTo(calculatedSubtotal(false) + calculatedSubtotal(true), 1e-8);",
+              "});",
+              "pm.test('Portfolio total equals the reported token and stock subtotals', () => {",
+              "  pm.expect(response.value.total).to.be.closeTo(response.tokensValue.total + response.stocksValue.total, 1e-8);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Balances — Both wallets",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v2/portfolio/balances",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pubkeys\": [\n    \"1{{walletA}}\",\n    \"1{{walletB}}\"\n  ],\n  \"currency\": \"usd\",\n  \"general\": true,\n  \"network\": \"{{network}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "",
+              "pm.test('Net worth equals the sum of both requested wallets', () => {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  pm.expect(response.data).to.be.an('array').with.lengthOf(2);",
+              "  const expectedKeys = ['walletA', 'walletB'].map(key => pm.variables.get(key));",
+              "  pm.expect(response.data.map(wallet => wallet.publicKey)).to.have.members(expectedKeys);",
+              "  response.data.forEach(wallet => pm.expect(Number.isFinite(wallet.value), wallet.publicKey).to.equal(true));",
+              "  const sum = response.data.reduce((total, wallet) => total + wallet.value, 0);",
+              "  pm.expect(response.netWorth).to.be.closeTo(sum, 1e-8);",
+              "});",
+              "",
+              "const totals = [];",
+              "let completed = 0;",
+              "",
+              "['walletA', 'walletB'].forEach((key, index) => {",
+              "  const address = pm.variables.get(key);",
+              "  const url = pm.variables.replaceIn('{{baseUrl}}/v3/portfolio/tokens/') +",
+              "    encodeURIComponent(address) + '?network=' + encodeURIComponent(pm.variables.get('network'));",
+              "",
+              "  pm.sendRequest({",
+              "    url,",
+              "    method: 'GET',",
+              "    header: { Accept: 'application/json', Authorization: 'Bearer ' + pm.variables.get('installationId') },",
+              "  }, (error, result) => {",
+              "    pm.test('Fresh Tokens total is available for wallet ' + (index + 1), () => {",
+              "      if (error) throw error;",
+              "      pm.expect(result.code).to.equal(200);",
+              "      const portfolio = result.json();",
+              "      pm.expect(portfolio.errors).to.deep.equal([]);",
+              "      pm.expect(Number.isFinite(portfolio.value?.total)).to.equal(true);",
+              "      totals[index] = portfolio.value.total;",
+              "    });",
+              "",
+              "    completed += 1;",
+              "    if (completed !== 2) return;",
+              "",
+              "    pm.test('Net worth matches fresh Tokens totals within USD tolerance', () => {",
+              "      pm.expect(Number.isFinite(totals[0]) && Number.isFinite(totals[1]), 'Both Tokens lookups must succeed').to.equal(true);",
+              "      const tolerance = Number(pm.variables.get('crossEndpointToleranceUsd'));",
+              "      pm.expect(Number.isFinite(tolerance) && tolerance > 0).to.equal(true);",
+              "      const sum = totals[0] + totals[1];",
+              "      const difference = Math.abs(response.netWorth - sum);",
+              "      console.info('Cross-endpoint USD comparison', { difference, tolerance });",
+              "      pm.expect(response.netWorth, 'USD difference: ' + difference).to.be.closeTo(sum, tolerance);",
+              "    });",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
